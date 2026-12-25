@@ -1,0 +1,42 @@
+{
+  "name": "mistake-book",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MistakeBook — 个人高考全科错题数据库系统（单文件 Windows 桌面程序 + MCP 接入）",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "dev:server": "node --watch server/src/index.ts",
+    "dev:web": "vite --config web/vite.config.ts",
+    "dev": "node scripts/dev.mjs",
+    "build:web": "vite build --config web/vite.config.ts",
+    "build:server": "node scripts/build-server.mjs",
+    "build": "npm run build:web && npm run build:server",
+    "build:exe": "node scripts/build-exe.mjs",
+    "typecheck": "tsc -p server/tsconfig.json --noEmit",
+    "test": "node --test server/tests/database.test.ts",
+    "db:init": "node server/src/db/seed.ts"
+  },
+  "dependencies": {
+    "dompurify": "^3.5.2",
+    "fflate": "^0.8.4",
+    "katex": "^0.19.1",
+    "perfect-freehand": "^1.2.3",
+    "riz-ui": "https://codeload.github.com/Yun-Hydrogen/riz-ui/tar.gz/2366d4f2df9650b7ba9973d878dc89b68b0e43ba",
+    "vue": "^3.5.48",
+    "vue-router": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "esbuild": "^0.28.2",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.6",
+    "vue-tsc": "^3.4.4"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  }
+}

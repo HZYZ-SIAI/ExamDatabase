@@ -1,0 +1,25 @@
+# dependencies / build output
+node_modules/
+dist/
+server/dist/
+web/dist/
+build/
+*.tsbuildinfo
+
+# runtime data (唯一需要备份的数据目录，不入库)
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# env / logs / editor
+.env
+*.log
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+.commmandcode/
+prompt.md
