@@ -19,7 +19,7 @@
     "typecheck": "npm run typecheck:server && npm run typecheck:web",
     "typecheck:server": "tsc -p server/tsconfig.json --noEmit",
     "typecheck:web": "vue-tsc -p web/tsconfig.json --noEmit",
-    "test": "node --test server/tests/database.test.ts server/tests/config.test.ts server/tests/services.test.ts server/tests/http-mcp.test.ts",
+    "test": "node --test server/tests/database.test.ts server/tests/config.test.ts server/tests/services.test.ts server/tests/http-mcp.test.ts server/tests/tui.test.ts server/tests/md-import.test.ts",
     "db:init": "node server/src/db/seed.ts"
   },
   "dependencies": {

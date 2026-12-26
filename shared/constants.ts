@@ -60,6 +60,6 @@ export const SCORE_DELTAS = [0, 0.5, 1.0] as const;
 export type ScoreDelta = (typeof SCORE_DELTAS)[number];
 
 /** 前端页面标识（供 ui_navigate / SSE 事件使用） */
-export const UI_PAGES = ['manage', 'browse', 'practice', 'compose', 'recycle', 'tags', 'data'] as const;
+export const UI_PAGES = ['manage', 'browse', 'practice', 'compose', 'recycle', 'tags', 'data', 'mcp'] as const;
 
 export type UiPage = (typeof UI_PAGES)[number];

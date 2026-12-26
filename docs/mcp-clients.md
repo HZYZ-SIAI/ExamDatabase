@@ -9,9 +9,22 @@ http://127.0.0.1:3210/mcp
 - 端口以 `data/config.json` 的 `port` 为准（或环境变量 `MISTAKEBOOK_PORT`）。
 - 鉴权：每个请求都必须携带 `Authorization: Bearer <mcpToken>`；`mcpToken` 在 `data/config.json` 中（首次启动自动生成 43 位随机串）。
 - 协议兼容：同时支持 **2026-07-28**（无状态 `_meta` + `server/discover` + 请求头校验）与 **2025-11-25 legacy**（`initialize` 握手）。OpenCode 默认先用 `server/discover` 探测 2026-07-28，本服务已支持，无需额外设置。
-- **省事做法**：打开 MistakeBook 网页端「数据管理」页，或在本机请求 `GET http://127.0.0.1:3210/api/mcp/clients`，会返回**已填入真实端口与令牌**的三端配置 JSON（`vscode_portable` / `vscode_editor_managed` / `commandcode_config` / `commandcode_cli` / `opencode_config`），可直接整段复制。
+- **省事做法**：打开 MistakeBook 网页端左侧 **「MCP 管理」** 页（`/mcp-manage`），或在本机请求 `GET http://127.0.0.1:3210/api/mcp/clients`：会返回**已填入真实端口与令牌**的三端配置 JSON（`vscode_portable` / `vscode_editor_managed` / `commandcode_config` / `commandcode_cli` / `opencode_config`）、一键 `setup_prompts`（`generic` / `vscode` / `commandcode` / `opencode`）、`skill_url` 与 `skill_source_path`，可直接整段复制。
 
 > 下面的示例中 `<mcpToken>` 需要替换为 `data/config.json` 里的真实令牌。不要把令牌提交到公开仓库。
+
+## 0. 一键 Setup Prompt（推荐：把提示词发给 AI，让 AI 自行配置）
+
+「MCP 管理」页顶部提供 **快速配置提示词（Setup Prompt）**：选择目标客户端（通用 AI / VS Code / Command Code / OpenCode）→ 点击代码块右上角复制 → 直接发给你的 AI 助手即可。提示词已内嵌当前真实端口、`mcpToken`、技能在线地址（`GET /api/skill`）、本机 `SKILL.md` 路径与对应客户端配置 JSON，并要求 AI：
+
+1. **阅读并安装技能**：读取本机 `skills/mistake-book/SKILL.md`（或 `GET /api/skill` 在线原文），安装到 `~/.agents/skills/mistake-book/SKILL.md`（VS Code / OpenCode）或 `~/.commandcode/skills/mistake-book/SKILL.md`（Command Code），遵守知识点铁律 / 三按钮策略 / 安全边界；
+2. **写入 MCP 配置**：按目标客户端写入 `.mcp.json` / `~/.copilot/mcp-config.json` / `.vscode/mcp.json` / `~/.commandcode/mcp.json` / `opencode.json`（或执行 `cmd mcp add`）；
+3. **验证连接**：调用 `server/discover`（2026-07-28）或 `initialize`（legacy）、`tools/list`（应为 19 个工具）以及只读工具（如 `get_stats`、`list_knowledge_tags(subject:"数学")`）确认可用；
+4. **汇报结果**：写出修改过的配置路径、技能安装位置与连通性探测结果。
+
+- API 字段：`GET /api/mcp/clients` 的 `setup_prompts.generic / .vscode / .commandcode / .opencode`。
+- 技能原文（`text/markdown`）：`GET /api/skill`。
+- 令牌安全：Setup Prompt 与配置示例均含 Bearer Token，仅复制到信任的本地 AI 客户端，切勿公开分享或提交到仓库。
 
 ---
 

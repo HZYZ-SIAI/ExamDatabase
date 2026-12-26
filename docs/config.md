@@ -43,6 +43,16 @@ MistakeBook/
 | `backupRetention` | integer `>= 1` | `20` | `MISTAKEBOOK_BACKUP_RETENTION` | `data/backups/` 保留的备份快照数量上限；每次热备份后超出部分按时间最旧优先删除。 |
 | `autoOpenBrowser` | boolean | `true` | `MISTAKEBOOK_AUTO_OPEN_BROWSER` | 启动 HTTP 服务后是否自动打开默认浏览器访问本地地址。调试 / 无头环境可设为 `false`。 |
 
+### 终端 TUI 环境变量（仅环境变量，不写入 `config.json`）
+
+| 环境变量 | 取值 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| `MISTAKEBOOK_TUI` | `auto` / `1,true,on,yes` / `0,false,off,no,plain` | `auto` | 后端终端现代 TUI 控制台开关。`auto` 仅在 stdout 与 stdin 均为 TTY（且 `TERM !== dumb`）时启用；非 TTY / 管道 / 自检脚本自动回退纯日志。`npm run dev` 并行模式默认注入 `MISTAKEBOOK_TUI=0`；`npm run dev:server` 与双击 `MistakeBook.exe` 默认启用。 |
+| `NO_COLOR` | 非空 | 未设置 | 禁用 TUI 的 ANSI 颜色（保留框线与布局）。 |
+| `TERM` | 字符串 | — | `dumb` 时自动回退纯日志 / 禁用颜色。 |
+
+TUI 快捷键：`O` 打开网页端、`M` 打开「MCP 管理」页、`R` 立即刷新指标、`Q` 或 `Ctrl+C` 安全关闭数据库连接并退出。面板实时显示：网页端 / MCP 端点 / MCP 管理 / 数据目录 / 技能文件 / 配置文件 / MCP 协议与隐藏令牌、错题与回收站数量、AI 待处理求助、SSE 连接数、备份数、数据库体积与资源数，以及最近事件流（AI 求助、页面控制指令、细类确认、数据变更）。
+
 ### 优先级与校验
 
 1. **优先级**：环境变量 > `data/config.json` > 内置默认值。

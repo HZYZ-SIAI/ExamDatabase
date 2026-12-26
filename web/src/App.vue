@@ -17,6 +17,7 @@ const navItems: NavItem[] = [
   { id: 'tags', label: '知识点管理', icon: 'fa-solid fa-tags' },
   { id: 'recycle', label: '回收站', icon: 'fa-solid fa-trash-can' },
   { id: 'data', label: '数据管理', icon: 'fa-solid fa-database' },
+  { id: 'mcp', label: 'MCP 管理', icon: 'fa-solid fa-plug' },
 ];
 
 const navRoutes: Record<string, string> = {
@@ -26,6 +27,7 @@ const navRoutes: Record<string, string> = {
   tags: '/tags',
   recycle: '/recycle',
   data: '/data',
+  mcp: '/mcp-manage',
 };
 
 const collapsed = ref(typeof window !== 'undefined' ? window.innerWidth < 980 : false);
@@ -37,6 +39,7 @@ const activeNav = computed(() => {
   if (path.startsWith('/tags')) return 'tags';
   if (path.startsWith('/recycle')) return 'recycle';
   if (path.startsWith('/data')) return 'data';
+  if (path.startsWith('/mcp-manage')) return 'mcp';
   return 'manage';
 });
 

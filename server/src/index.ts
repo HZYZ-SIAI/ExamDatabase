@@ -5,7 +5,8 @@ import { APP_NAME, APP_VERSION } from '../../shared/version.ts';
 import { createApp, type MistakeBookApp } from './app.ts';
 import { describeError } from './errors.ts';
 import { isPackagedSea, resolveAppRoot } from './paths.ts';
-import { ensureSkillFile } from './skills.ts';
+import { ensureSkillFile, type SkillReleaseResult } from './skills.ts';
+import { shouldUseTui, startTui, type TuiController } from './tui.ts';
 
 function loadDevEnvFile(): void {
   if (isPackagedSea()) return;
@@ -41,29 +42,61 @@ function openBrowser(url: string): void {
   }
 }
 
+function printPlainBanner(options: {
+  baseUrl: string;
+  configPath: string;
+  dataDir: string;
+  skillPath: string;
+  skillRelease: SkillReleaseResult;
+}): void {
+  if (options.skillRelease.released) {
+    console.log(`[${APP_NAME}] 已释放技能文件：${options.skillRelease.path}`);
+  } else if (options.skillRelease.note) {
+    console.warn(`[${APP_NAME}] ${options.skillRelease.note}`);
+  }
+  console.log(`[${APP_NAME}] v${APP_VERSION} 已启动`);
+  console.log(`  网页端：  ${options.baseUrl}`);
+  console.log(
+    `  MCP：     ${options.baseUrl}/mcp  （Authorization: Bearer 令牌见 ${options.configPath}）`,
+  );
+  console.log(`  MCP 管理：${options.baseUrl}/mcp-manage（Setup Prompt / 三端配置 / SKILL.md）`);
+  console.log(`  数据目录：${options.dataDir}`);
+  console.log(`  技能文件：${options.skillPath}`);
+  console.log('  提示：TTY 终端下默认启用现代 TUI 控制台（MISTAKEBOOK_TUI=0 可回退纯日志）');
+}
+
 async function main(): Promise<void> {
   loadDevEnvFile();
 
   const skillRelease = ensureSkillFile();
-  if (skillRelease.released) {
-    console.log(`[${APP_NAME}] 已释放技能文件：${skillRelease.path}`);
-  } else if (skillRelease.note) {
-    console.warn(`[${APP_NAME}] ${skillRelease.note}`);
-  }
 
   let app: MistakeBookApp | null = null;
+  let tui: TuiController | null = null;
   let shuttingDown = false;
 
   const shutdown = async (exitCode: number): Promise<void> => {
     if (shuttingDown) return;
     shuttingDown = true;
+    let closeError: unknown = null;
     try {
       if (app) await app.close();
     } catch (error) {
-      console.error(`[${APP_NAME}] 关闭服务时出错：${describeError(error)}`);
-    } finally {
-      process.exit(exitCode);
+      closeError = error;
     }
+    const hadTui = tui !== null;
+    try {
+      tui?.stop();
+    } catch {
+      // 忽略终端恢复异常，确保仍可退出
+    }
+    tui = null;
+    if (closeError) {
+      console.error(`[${APP_NAME}] 关闭服务时出错：${describeError(closeError)}`);
+    }
+    if (hadTui) {
+      console.log(`[${APP_NAME}] 已安全退出（数据库连接已安全关闭）`);
+    }
+    process.exit(exitCode);
   };
 
   try {
@@ -101,30 +134,68 @@ async function main(): Promise<void> {
   const port = app.runtime.listeningPort ?? app.runtime.config.port;
   const displayHost = clientFacingHost(app.runtime.config.host);
   const baseUrl = `http://${displayHost}:${port}`;
+  const useTui = shouldUseTui();
 
-  console.log(`[${APP_NAME}] v${APP_VERSION} 已启动`);
-  console.log(`  网页端：  ${baseUrl}`);
-  console.log(`  MCP：     ${baseUrl}/mcp  （Authorization: Bearer 令牌见 ${app.runtime.config.configPath}）`);
-  console.log(`  数据目录：${app.runtime.config.dataDir}`);
-  console.log(`  技能文件：${skillRelease.path}`);
+  if (useTui) {
+    const runtime = app.runtime;
+    tui = startTui({
+      runtime,
+      skillPath: skillRelease.path,
+      baseUrl,
+      onOpenBrowser: (url) => openBrowser(url),
+      onShutdown: () => {
+        void shutdown(0);
+      },
+    });
+    if (skillRelease.released) {
+      tui.addActivity(`已释放技能文件：${skillRelease.path}`, 'ok');
+    } else if (skillRelease.note) {
+      tui.addActivity(skillRelease.note, 'warn');
+    }
+    tui.addActivity(
+      `服务已启动 · ${isPackagedSea() ? 'SEA 单文件' : '开发模式'} · 监听 ${baseUrl}`,
+      'ok',
+    );
+  } else {
+    printPlainBanner({
+      baseUrl,
+      configPath: app.runtime.config.configPath,
+      dataDir: app.runtime.config.dataDir,
+      skillPath: skillRelease.path,
+      skillRelease,
+    });
+  }
 
   if (app.runtime.config.autoOpenBrowser) {
+    if (tui) {
+      tui.addActivity(`已自动打开默认浏览器：${baseUrl}（按 O 可再次打开）`, 'ok');
+    }
     openBrowser(baseUrl);
   }
 
   process.on('SIGINT', () => {
-    console.log(`\n[${APP_NAME}] 收到退出信号，正在安全关闭数据库连接…`);
+    if (!tui) console.log(`\n[${APP_NAME}] 收到退出信号，正在安全关闭数据库连接…`);
     void shutdown(0);
   });
   process.on('SIGTERM', () => {
     void shutdown(0);
   });
   process.on('uncaughtException', (error) => {
+    try {
+      tui?.stop();
+    } catch {
+      // 忽略
+    }
+    tui = null;
     console.error(`[${APP_NAME}] 未捕获异常：${describeError(error)}`);
     void shutdown(1);
   });
   process.on('unhandledRejection', (reason) => {
-    console.error(`[${APP_NAME}] 未处理的 Promise 拒绝：${describeError(reason)}`);
+    if (tui) {
+      tui.addActivity(`未处理的 Promise 拒绝：${describeError(reason)}`, 'error');
+    } else {
+      console.error(`[${APP_NAME}] 未处理的 Promise 拒绝：${describeError(reason)}`);
+    }
   });
 }
 

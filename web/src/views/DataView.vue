@@ -1,19 +1,17 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue';
-import { openURL, rizui_button, rizui_card, rizui_code, rizui_dialog, rizui_infobox } from 'riz-ui';
+import { onMounted, reactive, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
+import { openURL, rizui_button, rizui_card, rizui_dialog, rizui_infobox } from 'riz-ui';
 import { api, backupDownloadUrl } from '@/api/client';
-import type { AppInfo, BackupInfo, McpClientBundle } from '@/api/types';
+import type { AppInfo, BackupInfo } from '@/api/types';
 import { liveState } from '@/stores/events';
 import { toast } from '@/stores/toasts';
 import { errorMessage, formatBytes, formatDateTime } from '@/utils/format';
 
-type McpTab = 'vscode' | 'commandcode' | 'opencode';
-
+const router = useRouter();
 const info = ref<AppInfo | null>(null);
 const backups = ref<BackupInfo[]>([]);
 const retention = ref(20);
-const mcpClients = ref<McpClientBundle | null>(null);
-const mcpTab = ref<McpTab>('vscode');
 const shuttingDown = ref(false);
 
 const busy = reactive({
@@ -23,28 +21,6 @@ const busy = reactive({
 });
 
 const webOrigin = typeof window !== 'undefined' ? window.location.origin : '';
-
-const protocolText = computed(() => {
-  const current = info.value;
-  if (!current) return '—';
-  return `现代 ${current.mcp_protocol_versions.modern.join(' / ')}；legacy ${current.mcp_protocol_versions.legacy.join(' / ')}`;
-});
-
-const mcpCode = computed(() => {
-  const clients = mcpClients.value;
-  if (!clients) return '';
-  const data =
-    mcpTab.value === 'vscode'
-      ? clients.vscode_portable
-      : mcpTab.value === 'commandcode'
-        ? clients.commandcode_config
-        : clients.opencode_config;
-  return JSON.stringify(data, null, 2);
-});
-
-const skillPathEntries = computed<Array<[string, string]>>(() =>
-  mcpClients.value ? Object.entries(mcpClients.value.skill_paths) : [],
-);
 
 interface ConfirmState {
   open: boolean;
@@ -83,18 +59,13 @@ async function loadBackups(): Promise<void> {
   }
 }
 
-async function loadClients(): Promise<void> {
-  try {
-    mcpClients.value = await api.getMcpClients();
-  } catch (error) {
-    toast.error('加载 MCP 客户端配置失败', errorMessage(error));
-  }
-}
-
 function refreshAll(): void {
   void loadInfo();
   void loadBackups();
-  void loadClients();
+}
+
+function goMcpManage(): void {
+  void router.push('/mcp-manage');
 }
 
 onMounted(() => {
@@ -238,10 +209,6 @@ function askShutdown(): void {
     },
   });
 }
-
-function showMcpTab(tab: McpTab): void {
-  mcpTab.value = tab;
-}
 </script>
 
 <template>
@@ -249,9 +216,10 @@ function showMcpTab(tab: McpTab): void {
     <div class="page-head">
       <div>
         <h1><i class="fa-solid fa-database"></i> 数据管理</h1>
-        <p>VACUUM INTO 热备份 / 快照恢复、孤立资源清理与 VACUUM、MCP 三端即抄即用配置、优雅退出。</p>
+        <p>VACUUM INTO 热备份 / 快照恢复、孤立资源清理与 VACUUM、服务信息与优雅退出；MCP 配置已移至「MCP 管理」页。</p>
       </div>
       <div class="page-head-actions">
+        <rizui_button text="前往 MCP 管理" l-icon="fa-solid fa-plug" @click="goMcpManage" />
         <rizui_button text="刷新" l-icon="fa-solid fa-rotate" @click="refreshAll" />
         <rizui_button text="退出 MistakeBook" l-icon="fa-solid fa-power-off" danger @click="askShutdown" />
       </div>
@@ -272,14 +240,6 @@ function showMcpTab(tab: McpTab): void {
         <div class="info-item">
           <span class="info-label">网页端地址</span>
           <span class="info-value">{{ webOrigin || `http://${info.host}:${info.port}` }}</span>
-        </div>
-        <div class="info-item">
-          <span class="info-label">MCP 端点（Streamable HTTP）</span>
-          <span class="info-value">{{ info.mcp_endpoint }}</span>
-        </div>
-        <div class="info-item">
-          <span class="info-label">MCP 协议版本</span>
-          <span class="info-value">{{ protocolText }}</span>
         </div>
         <div class="info-item">
           <span class="info-label">数据目录 data/</span>
@@ -375,70 +335,6 @@ function showMcpTab(tab: McpTab): void {
         />
         <span class="mb-muted">清理孤立资源会立即释放被回收站彻底删除题目遗留的 BLOB；VACUUM 需短暂独占数据库。</span>
       </div>
-    </rizui_card>
-
-    <rizui_card
-      title="MCP 客户端配置（即抄即用）"
-      icon="fa-solid fa-plug"
-      desc="以下 JSON 已填入本机真实端口与 mcpToken，可直接复制；令牌仅保存在 data/config.json，请勿公开分享。"
-    >
-      <rizui_infobox
-        type="warn"
-        text="以下配置包含本机 MCP Bearer Token。仅复制到你信任的 VS Code / Command Code / OpenCode 配置文件；不要把令牌提交到公开仓库。"
-      />
-      <div v-if="mcpClients" class="mcp-tab-buttons">
-        <rizui_button
-          text="VS Code"
-          l-icon="fa-solid fa-code"
-          :primary="mcpTab === 'vscode'"
-          @click="showMcpTab('vscode')"
-        />
-        <rizui_button
-          text="Command Code"
-          l-icon="fa-solid fa-terminal"
-          :primary="mcpTab === 'commandcode'"
-          @click="showMcpTab('commandcode')"
-        />
-        <rizui_button
-          text="OpenCode"
-          l-icon="fa-solid fa-cube"
-          :primary="mcpTab === 'opencode'"
-          @click="showMcpTab('opencode')"
-        />
-      </div>
-      <div v-if="mcpClients">
-        <div class="mb-muted" style="margin-bottom: 8px">
-          <template v-if="mcpTab === 'vscode'">
-            写入工作区根 <code>.mcp.json</code> 或用户级 <code>~/.copilot/mcp-config.json</code>（Copilot 便携格式）；
-            旧版编辑器托管 <code>.vscode/mcp.json</code> 可使用接口字段 <code>vscode_editor_managed</code>。
-          </template>
-          <template v-else-if="mcpTab === 'commandcode'">
-            写入项目根 <code>.mcp.json</code> 或用户级 <code>~/.commandcode/mcp.json</code>；也可直接执行下方 CLI 命令。
-          </template>
-          <template v-else>
-            合并进 <code>opencode.json</code>；OpenCode 默认先用 <code>server/discover</code> 探测 2026-07-28，本服务已支持，无需设置 legacy。
-          </template>
-        </div>
-        <rizui_code block lang="json" :code="mcpCode" height="290px" />
-
-        <template v-if="mcpTab === 'commandcode'">
-          <div class="preview-section-title" style="margin-top: 12px">命令行等价写法</div>
-          <rizui_code block lang="bash" :code="mcpClients.commandcode_cli" height="70px" />
-        </template>
-
-        <div class="mb-divider"></div>
-        <div class="preview-section-title">技能文件（SKILL.md）放置路径</div>
-        <ul class="mcp-notes">
-          <li v-for="[key, value] in skillPathEntries" :key="key">
-            <code>{{ key }}</code> → <code>{{ value }}</code>
-          </li>
-        </ul>
-        <div class="preview-section-title" style="margin-top: 12px">说明</div>
-        <ul class="mcp-notes">
-          <li v-for="(note, index) in mcpClients.notes" :key="index">{{ note }}</li>
-        </ul>
-      </div>
-      <div v-else class="mb-muted">正在生成 MCP 客户端配置…</div>
     </rizui_card>
 
     <rizui_dialog

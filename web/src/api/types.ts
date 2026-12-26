@@ -314,9 +314,28 @@ export interface ApproveMinorResponse {
   created_minor: boolean;
 }
 
+export type McpSetupTarget = 'generic' | 'vscode' | 'commandcode' | 'opencode';
+
+export interface MdImportSkillResponse {
+  filename: string;
+  content: string;
+}
+
+export interface McpSetupPrompts {
+  generic: string;
+  vscode: string;
+  commandcode: string;
+  opencode: string;
+}
+
 export interface McpClientBundle {
   endpoint: string;
   token: string;
+  web_url: string;
+  mcp_manage_url: string;
+  skill_url: string;
+  skill_source_path: string;
+  setup_prompts: Record<McpSetupTarget, string>;
   vscode_portable: Record<string, unknown>;
   vscode_editor_managed: Record<string, unknown>;
   commandcode_config: Record<string, unknown>;

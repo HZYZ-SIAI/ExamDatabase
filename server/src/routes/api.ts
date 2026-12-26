@@ -3,8 +3,11 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { APP_NAME, APP_VERSION, MCP_LEGACY_VERSIONS, MCP_MODERN_VERSIONS } from '../../../shared/version.ts';
 import { AppError, badRequest, describeError, notFound, payloadTooLarge } from '../errors.ts';
 import { buildMcpClientConfigs } from '../mcp/client-configs.ts';
+import { buildMdImportSkill } from '../md-import-skill.ts';
+import { resolveSkillFilePath } from '../paths.ts';
 import type { AppRuntime } from '../runtime.ts';
 import { MAX_ASSET_BASE64_CHARS, collectOrphanAssets, getAssetBlob, uploadAsset, vacuumDatabase } from '../services/assets.ts';
+import { loadSkillContent } from '../skills.ts';
 import {
   approvePendingTag,
   deleteMinorTag,
@@ -154,8 +157,31 @@ const routes: RouteDefinition[] = [
         host: runtime.config.host,
         port: getRuntimePort(runtime),
         mcpToken: runtime.config.mcpToken,
+        skillFilePath: resolveSkillFilePath(),
       });
       sendJson(res, 200, bundle);
+    },
+  },
+  {
+    method: 'GET',
+    pattern: /^\/api\/skill$/,
+    handler: (_ctx, _req, res) => {
+      const content = loadSkillContent();
+      if (content === null) throw notFound('未找到 SKILL.md 技能文件', 'SKILL_NOT_FOUND');
+      const body = Buffer.from(content, 'utf8');
+      res.writeHead(200, {
+        'Content-Type': 'text/markdown; charset=utf-8',
+        'Content-Length': String(body.byteLength),
+        'Cache-Control': 'no-store',
+      });
+      res.end(body);
+    },
+  },
+  {
+    method: 'GET',
+    pattern: /^\/api\/md-import\/skill$/,
+    handler: (ctx, _req, res) => {
+      sendJson(res, 200, buildMdImportSkill(ctx.runtime.dbHandle.get()));
     },
   },
   {

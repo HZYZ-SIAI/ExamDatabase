@@ -239,6 +239,7 @@ function handleUiNavigate(payload: { page?: UiPage; question_id?: string | null 
     recycle: '/recycle',
     tags: '/tags',
     data: '/data',
+    mcp: '/mcp-manage',
   };
   if (payload.page === 'browse') {
     const targetId = payload.question_id || uiStore.lastQuestionId;

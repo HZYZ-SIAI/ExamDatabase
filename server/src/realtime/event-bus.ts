@@ -19,6 +19,7 @@ interface SseClient {
  */
 export class EventBus {
   private readonly clients = new Map<string, SseClient>();
+  private readonly observers = new Set<(event: BusEvent) => void>();
   private readonly heartbeat: NodeJS.Timeout;
   private closed = false;
 
@@ -29,6 +30,24 @@ export class EventBus {
 
   get clientCount(): number {
     return this.clients.size;
+  }
+
+  /** 注册本地事件观察者（不依赖 SSE 客户端；TUI 活动流等使用）。返回取消订阅函数。 */
+  observe(listener: (event: BusEvent) => void): () => void {
+    this.observers.add(listener);
+    return () => {
+      this.observers.delete(listener);
+    };
+  }
+
+  private notifyObservers(event: BusEvent): void {
+    for (const listener of [...this.observers]) {
+      try {
+        listener(event);
+      } catch {
+        // 观察者异常不能影响实时推送
+      }
+    }
   }
 
   /** 接入一个 SSE 连接（自动写响应头并发送 system:connected） */
@@ -60,6 +79,7 @@ export class EventBus {
   broadcast(type: string, payload: unknown = null): number {
     if (this.closed) return 0;
     const event: BusEvent = { type, payload, ts: nowIso() };
+    this.notifyObservers(event);
     let delivered = 0;
     for (const client of [...this.clients.values()]) {
       if (client.res.destroyed || client.res.writableEnded) {

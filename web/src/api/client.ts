@@ -15,6 +15,7 @@ import type {
   KnowledgeTagListing,
   McpClientBundle,
   MergeMinorResponse,
+  MdImportSkillResponse,
   PendingApprovalsResponse,
   PendingTagApproval,
   PurgeResult,
@@ -156,6 +157,8 @@ export async function getAssetText(assetId: string): Promise<string> {
 export const api = {
   getInfo: (): Promise<AppInfo> => apiFetch<AppInfo>('/api/info'),
   getMcpClients: (): Promise<McpClientBundle> => apiFetch<McpClientBundle>('/api/mcp/clients'),
+  getMdImportSkill: (): Promise<MdImportSkillResponse> =>
+    apiFetch<MdImportSkillResponse>('/api/md-import/skill'),
   shutdown: (): Promise<{ ok: boolean; message?: string }> =>
     apiFetch<{ ok: boolean; message?: string }>('/api/shutdown', { method: 'POST' }),
 

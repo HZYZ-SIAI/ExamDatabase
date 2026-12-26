@@ -7,11 +7,11 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const children = [];
 let stopping = false;
 
-function run(label, args) {
+function run(label, args, envOverrides = {}) {
   const child = spawn(process.execPath, args, {
     cwd: root,
     stdio: 'inherit',
-    env: { ...process.env },
+    env: { ...process.env, ...envOverrides },
   });
   children.push(child);
   child.on('exit', (code) => {
@@ -38,7 +38,10 @@ function shutdown(code = 0) {
 process.on('SIGINT', () => shutdown(0));
 process.on('SIGTERM', () => shutdown(0));
 
-run('server', ['--watch', path.join(root, 'server', 'src', 'index.ts')]);
+// 并行 dev 模式下 Vite 也会向同一终端输出日志，默认关闭后端 TUI（设置 MISTAKEBOOK_TUI=1 可强制启用）
+run('server', ['--watch', path.join(root, 'server', 'src', 'index.ts')], {
+  MISTAKEBOOK_TUI: process.env.MISTAKEBOOK_TUI ?? '0',
+});
 
 const viteConfig = path.join(root, 'web', 'vite.config.ts');
 const viteBin = path.join(root, 'node_modules', 'vite', 'bin', 'vite.js');

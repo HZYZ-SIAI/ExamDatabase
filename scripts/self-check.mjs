@@ -319,7 +319,28 @@ async function main() {
     const spaResponse = await fetch(`${baseUrlA}/practice`);
     assert.equal(spaResponse.status, 200);
     assert.match(await spaResponse.text(), /id="app"/);
-    step(`SEA 内嵌前端可访问：index.html + ${assetPaths.length} 个入口资源${fontNote} + SPA 回退 /practice`);
+    const mcpPageResponse = await fetch(`${baseUrlA}/mcp-manage`);
+    assert.equal(mcpPageResponse.status, 200);
+    assert.match(await mcpPageResponse.text(), /id="app"/);
+    const skillResponse = await fetch(`${baseUrlA}/api/skill`);
+    assert.equal(skillResponse.status, 200);
+    assert.match(skillResponse.headers.get('content-type') ?? '', /text\/markdown/);
+    const skillBody = await skillResponse.text();
+    assert.ok(skillBody.length > 1000 && skillBody.includes('mistake-book'), '/api/skill 未返回技能原文');
+    const mdSkillResponse = await fetch(`${baseUrlA}/api/md-import/skill`);
+    assert.equal(mdSkillResponse.status, 200);
+    const mdSkill = await mdSkillResponse.json();
+    assert.equal(mdSkill.filename, 'mistakebook-md-import-skill.md');
+    assert.ok(
+      typeof mdSkill.content === 'string' &&
+        mdSkill.content.includes('## 基本信息') &&
+        mdSkill.content.includes('create：') &&
+        mdSkill.content.includes('函数的概念与性质'),
+      '/api/md-import/skill 未返回动态 MD 导入 Skill',
+    );
+    step(
+      `SEA 内嵌前端可访问：index.html + ${assetPaths.length} 个入口资源${fontNote} + SPA 回退 /practice 与 MCP 管理页 /mcp-manage + /api/skill + /api/md-import/skill（固定枚举 + 当前分类 + create 规则）`,
+    );
 
     const createResponse = await fetch(`${baseUrlA}/api/questions`, {
       method: 'POST',
@@ -348,7 +369,16 @@ async function main() {
     const clients = await fetchJson(`${baseUrlA}/api/mcp/clients`);
     assert.equal(clients.token, config.mcpToken);
     assert.equal(clients.endpoint, `${baseUrlA}/mcp`);
+    assert.equal(clients.mcp_manage_url, `${baseUrlA}/mcp-manage`);
+    assert.equal(clients.skill_url, `${baseUrlA}/api/skill`);
     assert.ok(clients.vscode_portable.mcpServers['mistake-book'].url.endsWith('/mcp'));
+    for (const target of ['generic', 'vscode', 'commandcode', 'opencode']) {
+      const prompt = clients.setup_prompts?.[target];
+      assert.equal(typeof prompt, 'string', `缺少 ${target} Setup Prompt`);
+      assert.ok(prompt.includes(`${baseUrlA}/mcp`), `${target} Setup Prompt 缺少 MCP 端点`);
+      assert.ok(prompt.includes(config.mcpToken), `${target} Setup Prompt 缺少 mcpToken`);
+      assert.ok(prompt.includes(`${baseUrlA}/api/skill`), `${target} Setup Prompt 缺少技能地址`);
+    }
 
     const mcp = await callMcpTool(baseUrlA, config.mcpToken, 'search_questions', { q: '自检题' });
     assert.equal(mcp.status, 200, `MCP HTTP ${mcp.status}`);
@@ -359,7 +389,9 @@ async function main() {
       JSON.stringify(mcp.json.result).includes('自检题'),
       'MCP search_questions 结果未包含刚创建的错题',
     );
-    step('MCP Streamable HTTP（2026-07-28 无状态协议 + Bearer 鉴权）tools/call search_questions 返回新错题');
+    step(
+      'MCP Streamable HTTP（2026-07-28 无状态协议 + Bearer 鉴权）tools/call search_questions 返回新错题；/api/mcp/clients 含真实端点与 4 份 Setup Prompt（端点/token/技能地址）',
+    );
 
     await shutdownAndWait(baseUrlA, currentChild);
     currentChild = null;

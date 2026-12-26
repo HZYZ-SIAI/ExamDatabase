@@ -10,11 +10,13 @@ import {
   type ErrorType,
   type Subject,
 } from '@shared/constants';
+import type { MdImportApplyPayload } from '@shared/md-import';
 import { api } from '@/api/client';
 import type { QuestionDetail, QuestionImageRef, QuestionWritePayload } from '@/api/types';
 import ImageUploader from '@/components/ImageUploader.vue';
 import KnowledgeSelector from '@/components/KnowledgeSelector.vue';
 import MathMarkdown from '@/components/MathMarkdown.vue';
+import MdImportDialog from '@/components/MdImportDialog.vue';
 import QuestionContent from '@/components/QuestionContent.vue';
 import { loadKnowledge } from '@/stores/knowledge';
 import { toast } from '@/stores/toasts';
@@ -70,6 +72,7 @@ const saving = ref(false);
 const loadError = ref('');
 const formError = ref('');
 const deletedWarning = ref(false);
+const mdImportOpen = ref(false);
 
 const subjectOptions = [
   { value: '', label: '请选择科目' },
@@ -123,6 +126,25 @@ function applyQuestion(question: QuestionDetail): void {
   deletedWarning.value = question.deleted_at !== null;
 }
 
+function applyMdImport(payload: MdImportApplyPayload): void {
+  form.subject = payload.subject ?? '';
+  form.question_type = payload.question_type;
+  form.content_md = payload.content_md;
+  form.content_svg = payload.content_svg;
+  form.key_idea_md = payload.key_idea_md;
+  form.key_idea_svg = payload.key_idea_svg;
+  form.standard_answer_md = payload.standard_answer_md;
+  form.standard_answer_svg = payload.standard_answer_svg;
+  form.error_type = payload.error_type;
+  form.error_note = payload.error_note;
+  form.source = payload.source;
+  if (typeof payload.mastery_score === 'number') {
+    form.mastery_score = payload.mastery_score;
+  }
+  form.minor_ids = [...payload.minor_ids];
+  formError.value = '';
+}
+
 async function loadQuestion(): Promise<void> {
   if (!isEdit.value) {
     resetForm();
@@ -151,6 +173,12 @@ watch(
 
 onMounted(() => {
   void loadKnowledge();
+  if (route.query.mdImport === '1') {
+    mdImportOpen.value = true;
+    const nextQuery = { ...route.query };
+    delete nextQuery.mdImport;
+    void router.replace({ path: route.path, query: nextQuery });
+  }
 });
 
 function onMasteryInput(event: Event): void {
@@ -243,6 +271,12 @@ function goBack(): void {
       </div>
       <div class="page-head-actions">
         <rizui_button text="返回" l-icon="fa-solid fa-arrow-left" @click="goBack" />
+        <rizui_button
+          text="从 MD 模板导入"
+          l-icon="fa-solid fa-file-import"
+          :disabled="loading || deletedWarning"
+          @click="mdImportOpen = true"
+        />
         <rizui_button
           :text="isEdit ? '保存修改' : '保存错题'"
           l-icon="fa-solid fa-floppy-disk"
@@ -435,5 +469,7 @@ function goBack(): void {
         </div>
       </div>
     </div>
+
+    <MdImportDialog v-model:show="mdImportOpen" @apply="applyMdImport" />
   </div>
 </template>

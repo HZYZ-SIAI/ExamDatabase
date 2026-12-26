@@ -132,6 +132,39 @@ test('HTTP REST：health/info/mcp-clients、错题 CRUD、assets ETag 304、Host
     assert.equal(clients.opencode_config.mcp.servers['mistake-book'].type, 'remote');
     assert.equal(clients.opencode_config.mcp.servers['mistake-book'].oauth, false);
     assert.ok(clients.commandcode_cli.includes(s.token));
+    assert.equal(clients.web_url, s.baseUrl);
+    assert.equal(clients.mcp_manage_url, `${s.baseUrl}/mcp-manage`);
+    assert.equal(clients.skill_url, `${s.baseUrl}/api/skill`);
+    assert.match(clients.skill_source_path, /SKILL\.md$/);
+    for (const target of ['generic', 'vscode', 'commandcode', 'opencode'] as const) {
+      const prompt = clients.setup_prompts[target];
+      assert.equal(typeof prompt, 'string');
+      assert.ok(prompt.includes(`${s.baseUrl}/mcp`), `${target} Setup Prompt 缺少 MCP 端点`);
+      assert.ok(prompt.includes(s.token), `${target} Setup Prompt 缺少 mcpToken`);
+      assert.ok(prompt.includes(`${s.baseUrl}/api/skill`), `${target} Setup Prompt 缺少技能在线地址`);
+      assert.ok(prompt.includes('SKILL.md'), `${target} Setup Prompt 缺少技能文件指引`);
+    }
+    assert.ok(clients.setup_prompts.vscode.includes('.mcp.json'));
+    assert.ok(clients.setup_prompts.commandcode.includes('cmd mcp add'));
+    assert.ok(clients.setup_prompts.opencode.includes('opencode.json'));
+    assert.ok(clients.setup_prompts.generic.includes('server/discover'));
+
+    const skillRes = await fetch(`${s.baseUrl}/api/skill`);
+    assert.equal(skillRes.status, 200);
+    assert.match(skillRes.headers.get('content-type') ?? '', /text\/markdown/);
+    const skillText = await skillRes.text();
+    assert.ok(skillText.length > 1000);
+    assert.ok(skillText.includes('mistake-book'));
+
+    const mdSkillRes = await fetch(`${s.baseUrl}/api/md-import/skill`);
+    assert.equal(mdSkillRes.status, 200);
+    const mdSkill = (await mdSkillRes.json()) as { filename: string; content: string };
+    assert.equal(mdSkill.filename, 'mistakebook-md-import-skill.md');
+    assert.ok(mdSkill.content.includes('## 基本信息'));
+    assert.ok(mdSkill.content.includes('科目 > 大类 > 细类'));
+    assert.ok(mdSkill.content.includes('create：'));
+    assert.ok(mdSkill.content.includes('函数的概念与性质'));
+    assert.ok(mdSkill.content.includes('单调性'));
 
     const createRes = await fetch(`${s.baseUrl}/api/questions`, {
       method: 'POST',
@@ -438,6 +471,11 @@ test('MCP 2026-07-28：鉴权、server/discover、tools/list、请求头校验�
       assert.ok(names.includes(required), `缺少 MCP 工具：${required}`);
     }
     assert.equal(names.some((name) => /hard|permanent/.test(name)), false);
+    const navTool = tools.find((tool) => tool.name === 'ui_navigate');
+    const navProps = (
+      navTool?.inputSchema as { properties?: { page?: { enum?: string[] } } } | undefined
+    )?.properties;
+    assert.ok(navProps?.page?.enum?.includes('mcp'), 'ui_navigate 应支持 mcp（MCP 管理页）');
     for (const tool of tools) {
       assert.equal(tool.inputSchema.type, 'object');
     }

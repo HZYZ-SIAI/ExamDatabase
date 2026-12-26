@@ -13,7 +13,9 @@ Base URL：`http://127.0.0.1:<port>`（默认端口 `3210`）。除 `/mcp` 使�
 | --- | --- | --- |
 | `GET` | `/api/health` | `{ ok, name, version, time }` |
 | `GET` | `/api/info` | 非敏感信息：端口、`mcp_endpoint`、协议版本列表、`data_dir` / `db_path` / `backups_dir`、`backup_retention`、`started_at`（**不含令牌**） |
-| `GET` | `/api/mcp/clients` | 已填入真实端口与令牌的三端即抄即用 MCP 配置：`endpoint`、`token`、`vscode_portable`、`vscode_editor_managed`、`commandcode_config`、`commandcode_cli`、`opencode_config`、`skill_paths`、`notes` |
+| `GET` | `/api/mcp/clients` | 已填入真实端口与令牌的三端即抄即用 MCP 配置与 Setup Prompt：`endpoint`、`token`、`web_url`、`mcp_manage_url`、`skill_url`、`skill_source_path`、`setup_prompts`（`generic` / `vscode` / `commandcode` / `opencode`）、`vscode_portable`、`vscode_editor_managed`、`commandcode_config`、`commandcode_cli`、`opencode_config`、`skill_paths`、`notes` |
+| `GET` | `/api/skill` | 返回当前 `SKILL.md` 原文（`text/markdown; charset=utf-8`，`Cache-Control: no-store`）；供 Setup Prompt 中的 AI 在线读取并安装技能 |
+| `GET` | `/api/md-import/skill` | 返回「从 Markdown 模板导入错题」专用 Skill：`{ filename: "mistakebook-md-import-skill.md", content }`；`content` 按当前数据库动态生成，写入固定科目-题型映射、错因枚举、105 个锁定大类与全部当前细类、输出模板、`科目 > 大类 > 细类` / `create：细类名称` 规则与完整示例；供录入页导入对话框复制 / 下载 |
 | `POST` | `/api/shutdown` | 优雅退出：返回 `{ ok: true }` 后关闭 SSE、停止 HTTP 服务并 `close()` 数据库连接 |
 | `GET` | `/api/events` | **SSE 实时通道**（见第 9 节） |
 

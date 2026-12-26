@@ -15,7 +15,8 @@ metadata:
 - 仓库 / 分发副本：`MistakeBook.exe` 同目录下的 `skills/mistake-book/SKILL.md`（首次启动若缺失会自动释放一份）。
 - **VS Code / OpenCode**：复制到 `~/.agents/skills/mistake-book/SKILL.md`。
 - **Command Code**：复制到 `~/.commandcode/skills/mistake-book/SKILL.md`（也兼容 `~/.agents/skills/`）。
-- 三端 MCP 配置 JSON 见 `docs/mcp-clients.md`，或打开 MistakeBook 数据管理页 / 请求 `GET /api/mcp/clients` 获取已填入真实令牌的即抄即用配置。
+- 三端 MCP 配置 JSON 与一键 Setup Prompt 见 MistakeBook 网页端「MCP 管理」页（`/mcp-manage`）或 `docs/mcp-clients.md`；也可请求 `GET /api/mcp/clients` 获取已填入真实令牌的即抄即用配置（`vscode_portable` / `vscode_editor_managed` / `commandcode_config` / `commandcode_cli` / `opencode_config`）与 `setup_prompts`；技能原文在线地址：`GET /api/skill`。
+- 网页版 AI 无法加载 MCP 时：在 MistakeBook「搜索与管理」或「录入 / 编辑错题」页面打开 **「从 MD 模板导入」** 对话框，可复制或下载其中动态生成的错题 Markdown 导入 Skill（也可请求 `GET /api/md-import/skill`，返回 `{ filename, content }`）；把网页 AI 生成的错题 Markdown 粘贴回同一对话框解析、确认 `create：` 细类后即可填入表单。
 
 ## 二、连接前提
 
@@ -93,7 +94,7 @@ metadata:
 
 返回 `delivered` 表示已连接网页端数量；**`delivered: 0` 说明网页端未打开**，应提示用户打开 MistakeBook 网页后再试。
 
-- `ui_navigate(page, question_id?)`：`page` ∈ `manage`（搜索筛选与管理）/ `browse`（浏览题目）/ `practice`（做题模式）/ `compose`（组卷导出）/ `recycle`（回收站）/ `tags`（知识点管理）/ `data`（数据管理）。
+- `ui_navigate(page, question_id?)`：`page` ∈ `manage`（搜索筛选与管理）/ `browse`（浏览题目）/ `practice`（做题模式）/ `compose`（组卷导出）/ `recycle`（回收站）/ `tags`（知识点管理）/ `data`（数据管理）/ `mcp`（MCP 管理与 Setup Prompt）。
 - `ui_apply_filters(...)`：参数与 `search_questions` 相同，实时填入网页端搜索筛选页。
 - `ui_load_practice_queue(question_ids[])`：把题目列表按顺序载入做题模式。
 - `ui_open_question(question_id, expand_key_idea?, expand_standard_answer?)`：打开题目并控制「关键思路」「标准答案」展开 / 收起（布尔值；不传保持现状）。

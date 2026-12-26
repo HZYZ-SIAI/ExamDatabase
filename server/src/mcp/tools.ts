@@ -423,7 +423,7 @@ export const MCP_TOOLS: McpToolDefinition[] = [
     name: 'ui_navigate',
     title: '页面控制：切换页面',
     description:
-      '通过 SSE 实时指令让已打开的 MistakeBook 网页切换页面：manage（搜索筛选与管理）、browse（浏览题目）、practice（做题模式）、compose（组卷导出）、recycle（回收站）、tags（知识点管理）、data（数据管理）。可附带 question_id 让浏览页直接打开对应题目。',
+      '通过 SSE 实时指令让已打开的 MistakeBook 网页切换页面：manage（搜索筛选与管理）、browse（浏览题目）、practice（做题模式）、compose（组卷导出）、recycle（回收站）、tags（知识点管理）、data（数据管理）、mcp（MCP 管理与 Setup Prompt）。可附带 question_id 让浏览页直接打开对应题目。',
     inputSchema: {
       type: 'object',
       properties: {

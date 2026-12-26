@@ -59,6 +59,12 @@ const router = createRouter({
       meta: { title: '数据管理' },
     },
     {
+      path: '/mcp-manage',
+      name: 'mcp',
+      component: () => import('@/views/McpView.vue'),
+      meta: { title: 'MCP 管理' },
+    },
+    {
       path: '/:pathMatch(.*)*',
       redirect: '/',
     },

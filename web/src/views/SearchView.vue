@@ -260,6 +260,11 @@ async function confirmDelete(): Promise<void> {
       </div>
       <div class="page-head-actions">
         <rizui_button
+          text="从 MD 导入错题"
+          l-icon="fa-solid fa-file-import"
+          @click="router.push({ path: '/questions/new', query: { mdImport: '1' } })"
+        />
+        <rizui_button
           :text="`组卷篮（${uiStore.composeIds.length}）`"
           l-icon="fa-solid fa-basket-shopping"
           :primary="uiStore.composeIds.length > 0"
