@@ -296,13 +296,8 @@ export function collectOrphanAssets(db: Db): AssetGcResult {
       const result = db
         .prepare(`DELETE FROM assets WHERE id IN (${placeholders})`)
         .run(...chunk.map((row) => row.id));
-      const deletedInChunk = Number(result.changes);
-      deleted += deletedInChunk;
-      if (deletedInChunk === chunk.length) {
-        freedBytes += chunk.reduce((sum, row) => sum + Number(row.size_bytes), 0);
-      } else {
-        freedBytes += chunk.reduce((sum, row) => sum + Number(row.size_bytes), 0);
-      }
+      deleted += Number(result.changes);
+      freedBytes += chunk.reduce((sum, row) => sum + Number(row.size_bytes), 0);
     }
 
     return { deleted_assets: deleted, freed_bytes: freedBytes };

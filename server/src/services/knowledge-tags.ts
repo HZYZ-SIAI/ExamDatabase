@@ -15,7 +15,6 @@ import {
   parsePositiveInteger,
   readBoolean,
   readEnum,
-  readNumber,
   readString,
 } from '../util/validate.ts';
 
@@ -193,11 +192,11 @@ export function listKnowledgeTags(db: Db, subject?: string): KnowledgeTagListing
       : db
           .prepare('SELECT id, subject, book_label, name, sort_order, is_locked FROM major_categories')
           .all()
-  ) as MajorRow[];
+  ) as unknown as MajorRow[];
 
   const minorRows = db
     .prepare('SELECT id, major_id, name, created_by, created_at FROM minor_categories ORDER BY id ASC')
-    .all() as MinorRow[];
+    .all() as unknown as MinorRow[];
 
   const countRows = db
     .prepare(
@@ -420,7 +419,7 @@ export function listPendingTagApprovals(db: Db, statusRaw?: unknown): PendingTag
               ORDER BY created_at ASC, id ASC`,
           )
           .all(status)
-  ) as ApprovalRow[];
+  ) as unknown as ApprovalRow[];
   return rows.map((row) => toApprovalView(db, row));
 }
 

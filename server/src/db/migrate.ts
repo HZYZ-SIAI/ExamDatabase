@@ -6,32 +6,26 @@ import { type Db, withTransaction } from './sqlite.ts';
 
 let cachedSchemaSql: string | null = null;
 
-/** 读取基线 schema：开发模式读源码文件；SEA 打包后从 SEA assets (`db/schema.sql`) 读取 */
+/** 读取基线 schema：SEA 打包后从 SEA assets (`db/schema.sql`) 读取；开发模式读源码文件 */
 export function loadSchemaSql(): string {
   if (cachedSchemaSql !== null) return cachedSchemaSql;
 
-  let sql: string | null = null;
-  let fileError: unknown = null;
-  try {
-    sql = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
-  } catch (error) {
-    fileError = error;
-  }
-
-  if (!sql && isSea()) {
+  if (isSea()) {
     try {
       const asset = getAsset('db/schema.sql', 'utf8');
-      sql = typeof asset === 'string' ? asset : Buffer.from(asset).toString('utf8');
+      cachedSchemaSql = typeof asset === 'string' ? asset : Buffer.from(asset).toString('utf8');
+      return cachedSchemaSql;
     } catch (error) {
       throw new Error(`无法从 SEA 资源 db/schema.sql 读取 schema：${describeError(error)}`);
     }
   }
 
-  if (!sql) {
-    throw new Error(`无法读取 schema.sql：${describeError(fileError)}`);
+  try {
+    cachedSchemaSql = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
+  } catch (error) {
+    throw new Error(`无法读取 schema.sql：${describeError(error)}`);
   }
-  cachedSchemaSql = sql;
-  return sql;
+  return cachedSchemaSql;
 }
 
 function tableColumns(db: Db, table: string): string[] {
